@@ -156,31 +156,18 @@ FrozenBubble::FrozenBubble() {
     const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
     const SDL_DisplayOrientation o = SDL_GetCurrentDisplayOrientation(SDL_GetPrimaryDisplay());
     static const float ratio = 640/480.f;
-    // note: resolution is used for surfaces...
-    if((o == SDL_ORIENTATION_LANDSCAPE) || (o == SDL_ORIENTATION_LANDSCAPE_FLIPPED)) {
-        // in Landscape, use smaller dim as width, and calculate height:
-        resolution.x = SDL_max(dm->h, dm->w);
-        resolution.y = SDL_min(dm->h, dm->w);
-        //resolution.y = SDL_min(dm->h, dm->w);
-        //resolution.x = SDL_floor(SDL_min(dm->h, dm->w)*ratio);
-        if(o == SDL_ORIENTATION_LANDSCAPE)
-            SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "270", SDL_HINT_OVERRIDE);
-        if(o == SDL_ORIENTATION_LANDSCAPE_FLIPPED)
-            SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "90", SDL_HINT_OVERRIDE);
+    resolution.x = SDL_max(dm->h, dm->w);
+    resolution.y = SDL_min(dm->h, dm->w);
+    if(o == SDL_ORIENTATION_PORTRAIT)
+        SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "90", SDL_HINT_OVERRIDE);
+    if(o == SDL_ORIENTATION_PORTRAIT_FLIPPED)
+        SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "270", SDL_HINT_OVERRIDE);
+    if(o == SDL_ORIENTATION_LANDSCAPE)
+        SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "270", SDL_HINT_OVERRIDE);
+    if(o == SDL_ORIENTATION_LANDSCAPE_FLIPPED)
+        SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "90", SDL_HINT_OVERRIDE);
 //        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, 0);
 //        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED);
-        SDL_LogInfo(SDL_LOG_CATEGORY_VIDEO, "Starting in Landscape mode: %dx%d", resolution.x, resolution.y);
-    } else {
-        // in portrait, use the whole height.
-        // enables the mouse in letterbox areas.
-        resolution.x = SDL_min(dm->h, dm->w);
-        //resolution.y = SDL_max(dm->h, dm->w);
-        resolution.y = SDL_floor(SDL_min(dm->h, dm->w)/ratio);
-        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, 0);
-        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED);
-        SDL_LogInfo(SDL_LOG_CATEGORY_VIDEO, "Starting in Portrait mode.");
-    }
-
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, resolution.x);
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, resolution.y);
 
