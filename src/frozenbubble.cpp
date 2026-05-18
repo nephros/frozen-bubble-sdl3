@@ -79,6 +79,20 @@ FrozenBubble::FrozenBubble() {
     const char* logFilename = nullptr;
     struct stat st;
 
+#ifdef __SFOS_PORT__
+    const char* logPath = getenv("TMPDIR");
+    if(logPath) {
+        chdir(logPath);
+    } else {
+      chdir("/tmp");
+    }
+    if (stat("frozen-bubble", &st) == -1) {
+        mkdir("frozen-bubble", 0750);
+    }
+    chdir("frozen-bubble");
+    SDL_zero(st);
+#endif
+
     if (stat("frozen-bubble-creator.log", &st) != 0) {
         // creator.log doesn't exist - this is the creator
         logFilename = "frozen-bubble-creator.log";
@@ -98,6 +112,10 @@ FrozenBubble::FrozenBubble() {
 
     Logger::Initialize(logFilename);
 
+#ifdef __SFOS_PORT__
+    SDL_SetAppMetadata("Frozen-Bubble SDL3", APP_VERSION, "frozen-bubble.frozen-bubble");
+#endif
+
     // Verify asset directory exists before proceeding
 #ifndef __ANDROID__
     if (!VerifyAssetDirectory(g_dataDir.c_str())) {
@@ -110,6 +128,7 @@ FrozenBubble::FrozenBubble() {
         return;
     }
 #endif
+
 
     // Init video and audio. On Emscripten, the browser's AudioContext starts
     // suspended until a user gesture; SDL3's emscripten audio driver handles
@@ -132,7 +151,55 @@ FrozenBubble::FrozenBubble() {
     SDL_WindowFlags fullscreen = gameOptions->fullscreenMode() ? SDL_WINDOW_FULLSCREEN : 0;
 #endif
 
+#ifdef __SFOS_PORT__
+    SDL_PropertiesID props = SDL_CreateProperties();
+    const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
+    const SDL_DisplayOrientation o = SDL_GetCurrentDisplayOrientation(SDL_GetPrimaryDisplay());
+    static const float ratio = 640/480.f;
+    // note: resolution is used for surfaces...
+    if((o == SDL_ORIENTATION_LANDSCAPE) || (o == SDL_ORIENTATION_LANDSCAPE_FLIPPED)) {
+        // in Landscape, use smaller dim as width, and calculate height:
+        resolution.x = SDL_max(dm->h, dm->w);
+        resolution.y = SDL_min(dm->h, dm->w);
+        //resolution.y = SDL_min(dm->h, dm->w);
+        //resolution.x = SDL_floor(SDL_min(dm->h, dm->w)*ratio);
+        if(o == SDL_ORIENTATION_LANDSCAPE)
+            SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "270", SDL_HINT_OVERRIDE);
+        if(o == SDL_ORIENTATION_LANDSCAPE_FLIPPED)
+            SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "90", SDL_HINT_OVERRIDE);
+//        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, 0);
+//        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED);
+        SDL_LogInfo(SDL_LOG_CATEGORY_VIDEO, "Starting in Landscape mode: %dx%d", resolution.x, resolution.y);
+    } else {
+        // in portrait, use the whole height.
+        // enables the mouse in letterbox areas.
+        resolution.x = SDL_min(dm->h, dm->w);
+        //resolution.y = SDL_max(dm->h, dm->w);
+        resolution.y = SDL_floor(SDL_min(dm->h, dm->w)/ratio);
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, 0);
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED);
+        SDL_LogInfo(SDL_LOG_CATEGORY_VIDEO, "Starting in Portrait mode.");
+    }
+
+    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, resolution.x);
+    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, resolution.y);
+
+    if(gameOptions->fullscreenMode()) {
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);
+    } else {
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_MAXIMIZED_BOOLEAN, true);
+    }
+
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN, true);
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_WAYLAND_CREATE_EGL_WINDOW_BOOLEAN, true);
+
+    window = SDL_CreateWindowWithProperties(props);
+    SDL_DestroyProperties(props);
+#else
     window = SDL_CreateWindow("Frozen-Bubble: SDL3", resolution.x, resolution.y, fullscreen);
+#endif
     // SDL3: texture scale mode is set per-texture, not globally via hint.
     // Linear scaling will be applied when textures are created.
 
@@ -141,6 +208,7 @@ FrozenBubble::FrozenBubble() {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create window: %s", SDL_GetError());
     }
 
+#ifndef __SFOS_PORT__
     SDL_Surface *icon = SDL_LoadBMP(ASSET("/gfx/pinguins/window_icon_penguin.bmp").c_str());
     if (icon) {
         SDL_SetWindowIcon(window, icon);
@@ -148,17 +216,23 @@ FrozenBubble::FrozenBubble() {
     } else {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to load window icon: %s", SDL_GetError());
     }
+#endif
 
     renderer = SDL_CreateRenderer(window, NULL);
     // Suppress SDL_LOG_CATEGORY_ERROR debug-level messages (SDL Metal renderer emits
     // "Parameter 'texture' is invalid" at DEBUG priority during internal initialization).
     SDL_SetLogPriority(SDL_LOG_CATEGORY_ERROR, SDL_LOG_PRIORITY_WARN);
+
     SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 
     if(!renderer) {
         IsGameQuit = true;
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create renderer: %s", SDL_GetError());
     }
+
+#ifdef __SFOS_PORT__
+    SDL_ShowWindow(window);
+#endif
 
     if( !TTF_Init() )
     {
@@ -305,11 +379,11 @@ void FrozenBubble::RunOneFrame()
             if (hiscoreManager->lastState == 1) mainGame->Render();
             hiscoreManager->RenderScoreScreen();
         }
-        SDL_RenderPresent(renderer);
+       SDL_RenderPresent(renderer);
     } else {
         if (currentState == MainGame) {
             mainGame->RenderPaused();
-            SDL_RenderPresent(renderer);
+        SDL_RenderPresent(renderer);
         }
     }
 
@@ -567,6 +641,7 @@ void FrozenBubble::HandleInput(SDL_Event *e) {
             touchStartX = touchStartY = -1.f;
             if (!mainMenu->HasAnyPanelOpen()) {
                 int btn = getMenuButtonAt(lx, ly);
+            SDL_Log("btn %d, finger: %.2f %.2f", btn, lx, ly);
                 if (btn >= 0) mainMenu->SelectAndPressButton(btn);
             } else if (dx < -40.f && fabsf(dy) < fabsf(dx)) {
                 injectKey(SDLK_ESCAPE);
@@ -605,8 +680,11 @@ void FrozenBubble::HandleInput(SDL_Event *e) {
         } else if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN && e->button.button == SDL_BUTTON_LEFT) {
             if (mainGame->IsGameFinished())
                 injectKey(SDLK_RETURN);
+// do not fire at finger down
+#ifndef __SFOS_PORT__
             else
                 mainGame->HandleMouseFire();
+#endif
         } else if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN && e->button.button == SDL_BUTTON_RIGHT) {
             injectKey(SDLK_ESCAPE);
         }

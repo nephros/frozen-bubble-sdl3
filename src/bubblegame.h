@@ -251,7 +251,7 @@ struct SetupSettings {
     bool disableCompression[5] = {false, false, false, false, false};  // Per-player: skip row compression
     bool aimGuide[5] = {false, false, false, false, false};  // Per-player: show aim trajectory guide
     int victoriesLimit = 0;  // 0 = unlimited; >0 = first to reach this wins the match
-    bool mouseEnabled = false;  // Mouse/touchscreen aim+fire for player 1
+    bool mouseEnabled = true;  // Mouse/touchscreen aim+fire for player 1
 };
 
 struct BubbleArray {
@@ -270,7 +270,7 @@ struct BubbleArray {
     enum class PlayerState { ALIVE, LOST, LEFT };
     PlayerState playerState = PlayerState::ALIVE;
     int lobbyPlayerId = -1;  // The lobby/network player ID (for mapping network messages to player arrays)
-    std::string playerNickname = "";  // Player nickname for display
+    std::string playerNickname = "nemo";  // Player nickname for display
     int winCount = 0;  // Number of rounds won by this player
     int numColors = 7;  // Number of bubble colors for this player (5-8)
     bool compressionDisabled = false;  // If true, rows never drop down for this player

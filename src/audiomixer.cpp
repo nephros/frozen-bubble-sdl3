@@ -58,6 +58,9 @@ AudioMixer::AudioMixer()
         mixerEnabled = false;
         return;
     }
+#ifdef __SFOS_PORT__
+    MIX_SetMixerGain(mixer, 0.8f);
+#endif
 
     musicTrack = MIX_CreateTrack(mixer);
 }

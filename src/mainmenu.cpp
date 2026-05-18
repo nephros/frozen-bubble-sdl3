@@ -1278,7 +1278,11 @@ void MainMenu::HandleInput(SDL_Event *e){
 #ifdef __ANDROID__
                                 else snprintf(nickname, sizeof(nickname), "android_user");
 #else
+#ifdef __SFOS_PORT__
+                                else snprintf(nickname, sizeof(nickname), "nemo");
+#else
                                 else snprintf(nickname, sizeof(nickname), "unnamed");
+#endif
 #endif
                             }
                             if (netClient->SendNick(nickname)) {
@@ -2595,10 +2599,15 @@ void MainMenu::NetPanelRender() {
         {
             int lanMenuMax = 2 + (int)discoveredServers.size(); // 0=Host, 1..n=servers, n+1=SetName
             bool sel = (lanMenuIndex == lanMenuMax - 1);
-            #ifdef __ANDROID__
+#ifdef __ANDROID__
             const char* curNick = networkPreNick[0] != '\0' ? networkPreNick : (getenv("USER") ? getenv("USER") : "android_user");
 #else
+#ifdef __SFOS_PORT__
+            const char* u = getenv("USER");
+            const char* curNick = networkPreNick[0] != '\0' ? networkPreNick : (SDL_strcmp(u, "defaultuser") ? "nemo" : u);
+#else
             const char* curNick = networkPreNick[0] != '\0' ? networkPreNick : (getenv("USER") ? getenv("USER") : "unnamed");
+#endif
 #endif
             snprintf(lineBuf, sizeof(lineBuf), sel ? "[ Set Name: %-20s ]" : "  Set Name: %-20s  ", curNick);
             renderLine(lineBuf, sel ? yellow : white, y);
@@ -2677,10 +2686,15 @@ void MainMenu::NetPanelRender() {
         {
             int netMenuMax = 2 + (int)publicServers.size(); // 0=Manual, 1..n=servers, n+1=SetName
             bool sel = (netMenuIndex == netMenuMax - 1);
-            #ifdef __ANDROID__
+#ifdef __ANDROID__
             const char* curNick = networkPreNick[0] != '\0' ? networkPreNick : (getenv("USER") ? getenv("USER") : "android_user");
 #else
+#ifdef __SFOS_PORT__
+            const char* u = getenv("USER");
+            const char* curNick = networkPreNick[0] != '\0' ? networkPreNick : (SDL_strcmp(u, "defaultuser") ? "nemo" : u);
+#else
             const char* curNick = networkPreNick[0] != '\0' ? networkPreNick : (getenv("USER") ? getenv("USER") : "unnamed");
+#endif
 #endif
             snprintf(lineBuf, sizeof(lineBuf), sel ? "[ Set Name: %-20s ]" : "  Set Name: %-20s  ", curNick);
             renderLine(lineBuf, sel ? yellow : white, y);
@@ -3276,7 +3290,7 @@ void MainMenu::ReturnToNetLobby() {
 }
 
 void MainMenu::StartLocalServer() {
-#if defined(__ANDROID__) || defined(__WASM_PORT__) || defined(_WIN32)
+#if defined(__ANDROID__) || defined(__WASM_PORT__) || defined(_WIN32) || defined(__SFOS_PORT__)
     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Cannot host server on this platform");
     connectErrorMsg = "Server hosting not available on this platform";
     return;
@@ -3368,7 +3382,7 @@ void MainMenu::StartLocalServer() {
 }
 
 void MainMenu::StopLocalServer() {
-#if defined(__ANDROID__) || defined(__WASM_PORT__) || defined(_WIN32)
+#if defined(__ANDROID__) || defined(__WASM_PORT__) || defined(_WIN32) || defined(__SFOS_PORT__)
     return;
 #else
     if (!serverHosting || serverPid <= 0) {

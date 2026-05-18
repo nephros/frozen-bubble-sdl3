@@ -14,6 +14,8 @@ if (("${CMAKE_CXX_COMPILER_ID}" MATCHES "GNU") OR ("${CMAKE_CXX_COMPILER_ID}" MA
     add_compile_options(-Wall -Wextra -pedantic -Wno-pointer-arith)
 endif()
 
+option(SAILFISHOS "Build for Sailfish OS" ON)
+
 if(NOT EMSCRIPTEN)
     find_package(SDL3 REQUIRED)
     find_package(SDL3_image REQUIRED)
@@ -35,13 +37,17 @@ endif()
 
 # REQUIRED on find_package handles missing libraries
 
-if(NOT WIN32 AND NOT MINGW AND NOT EMSCRIPTEN)
+if(NOT WIN32 AND NOT MINGW AND NOT EMSCRIPTEN AND NOT SAILFISHOS)
     add_subdirectory(server)
 endif()
 
 if(APPLE)
     include_directories("/opt/homebrew/include")
     include_directories("/usr/local/include")
+endif()
+
+if(SAILFISHOS)
+    set(ASSET_PATH "${CMAKE_INSTALL_PREFIX}/share/frozen-bubble")
 endif()
 
 set(RES_FILES "")
@@ -123,6 +129,10 @@ if(ANDROID)
 elseif(EMSCRIPTEN)
     target_compile_definitions(frozen-bubble-sdl3 PRIVATE __WASM_PORT__ DATA_DIR=\"/share\")
 else()
+if(SAILFISHOS)
+    target_compile_definitions(frozen-bubble-sdl3 PRIVATE __SFOS_PORT__)
+    #target_link_options(frozen-bubble-sdl3 PRIVATE -lwayland-client)
+endif()
     target_compile_definitions(frozen-bubble-sdl3 PRIVATE DATA_DIR=\"${ASSET_PATH}\")
 endif()
 

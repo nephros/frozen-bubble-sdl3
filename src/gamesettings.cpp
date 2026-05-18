@@ -29,7 +29,11 @@ ControllerInput controllerInputs[5] = {};
 
 void GameSettings::InitPrefPath() {
     if (!prefPath)
+#ifdef __SFOS_PORT__
+        prefPath = SDL_GetPrefPath("frozen-bubble", "frozen-bubble");
+#else
         prefPath = SDL_GetPrefPath("", "frozen-bubble");
+#endif
 }
 
 GameSettings::~GameSettings() {
@@ -116,7 +120,7 @@ void GameSettings::CreateDefaultSettings()
         EvalIniResult(rval, dict, "Sound:ClassicAF", "false");
 
         EvalIniResult(rval, dict, "Keys", NULL);
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__SFOS_PORT__)
         EvalIniResult(rval, dict, "Keys:SpeedMultiplier", "1.25");
 #else
         EvalIniResult(rval, dict, "Keys:SpeedMultiplier", "2.0");
@@ -188,7 +192,7 @@ void GameSettings::ReadSettings()
     playSfx = iniparser_getboolean(optDict, "Sound:EnableSFX", true);
     classicSound = iniparser_getboolean(optDict, "Sound:ClassicAF", false);
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__SFOS_PORT__)
     speedMultiplier = (float)iniparser_getdouble(optDict, "Keys:SpeedMultiplier", 1.25);
 #else
     speedMultiplier = (float)iniparser_getdouble(optDict, "Keys:SpeedMultiplier", 2.0);
