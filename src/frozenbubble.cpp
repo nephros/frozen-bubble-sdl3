@@ -166,8 +166,6 @@ FrozenBubble::FrozenBubble() {
         SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "270", SDL_HINT_OVERRIDE);
     if(o == SDL_ORIENTATION_LANDSCAPE_FLIPPED)
         SDL_SetHintWithPriority(SDL_HINT_VIDEO_SAILFISHOS_FORCE_ROTATION, "90", SDL_HINT_OVERRIDE);
-//        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, 0);
-//        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED);
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, resolution.x);
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, resolution.y);
 
